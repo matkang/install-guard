@@ -1,0 +1,59 @@
+name: 'Install Guard — Supply Chain Security'
+description: 'Block malicious npm & PyPI packages, vulnerable dependencies, typosquats and risky install scripts in CI. SARIF 2.1.0 + sticky PR comments.'
+author: 'matkang'
+branding:
+  icon: 'shield'
+  color: 'blue'
+inputs:
+  path:
+    description: 'Directory to scan for manifests and lockfiles (relative to the workspace).'
+    required: false
+    default: '.'
+  ecosystems:
+    description: 'Comma-separated ecosystems to scan: npm, pypi (default: npm,pypi).'
+    required: false
+    default: 'npm,pypi'
+  fail-on:
+    description: 'Fail the step when findings reach this severity: critical, high, medium, low, any, or none. Default: high.'
+    required: false
+    default: 'high'
+  sarif-file:
+    description: 'Write a SARIF 2.1.0 report to this path for github/codeql-action/upload-sarif. Empty disables SARIF output.'
+    required: false
+    default: ''
+  comment-pr:
+    description: 'Post or update a sticky pull request comment (marker <!-- install-guard-action -->) on pull_request events.'
+    required: false
+    default: 'true'
+  license-key:
+    description: 'Optional Install Guard Pro Gumroad license key. Unlocks .install-guard.json policy overrides and the Pro compliance summary.'
+    required: false
+    default: ''
+  github-token:
+    description: 'Token used to post the sticky PR comment. Needs pull-requests: write.'
+    required: false
+    default: ${{ github.token }}
+  live-osv:
+    description: 'Query OSV.dev live for advisories newer than the bundled OSV snapshot (falls back to the snapshot if offline).'
+    required: false
+    default: 'true'
+outputs:
+  risk-score:
+    description: 'Overall supply-chain risk score from 0 (clean) to 100.'
+  findings-count:
+    description: 'Total number of findings.'
+  critical-count:
+    description: 'Number of critical findings (includes malware).'
+  high-count:
+    description: 'Number of high findings.'
+  sarif-path:
+    description: 'Path of the generated SARIF file, or empty if sarif-file was not set.'
+  medium-count:
+    description: 'Number of medium findings.'
+  malware-count:
+    description: 'Number of malicious-package (MAL-*) findings.'
+  tier:
+    description: 'free or pro, depending on license-key verification.'
+runs:
+  using: 'node24'
+  main: 'dist/action.cjs'
