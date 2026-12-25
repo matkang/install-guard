@@ -1,5 +1,12 @@
 src/**
+scripts/**
+test/**
 node_modules/**
+dist/test/**
 tsconfig.json
+package-lock.json
 *.ts
+*.vsix
+.vscode/**
 .vscode-test/**
+.gitignore

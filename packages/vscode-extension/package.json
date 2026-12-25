@@ -1,29 +1,42 @@
 {
-  "name": "install-guard-vscode",
-  "displayName": "Install Guard — Supply-Chain Security",
-  "description": "Real-time OSV malware (MAL-*), Critical/High CVE, and malicious npm install-script detection for npm & PyPI lockfiles.",
-  "version": "1.0.0",
-  "publisher": "install-guard",
+  "name": "install-guard",
+  "displayName": "Install Guard — Supply Chain Security",
+  "description": "Real-time supply-chain security for npm & PyPI: inline diagnostics for OSV malware/CVEs, typosquatting, suspicious install scripts, and unpinned/git/URL dependencies.",
+  "version": "1.1.1",
+  "publisher": "matkang",
+  "license": "MIT",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/matkang/install-guard"
+    "url": "https://github.com/matkang/install-guard.git"
   },
-  "license": "MIT",
+  "homepage": "https://github.com/matkang/install-guard#readme",
+  "bugs": {
+    "url": "https://github.com/matkang/install-guard/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
   "categories": [
     "Linters",
+    "Programming Languages",
     "Other"
   ],
   "keywords": [
     "security",
-    "malware",
-    "osv",
-    "supply-chain",
     "npm",
     "pypi",
-    "lockfile"
+    "supply-chain",
+    "audit",
+    "vulnerabilities",
+    "osv",
+    "typosquatting",
+    "mcp",
+    "dependencies",
+    "malware",
+    "lockfile",
+    "requirements.txt",
+    "pyproject.toml"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -33,35 +46,57 @@
     "commands": [
       {
         "command": "installGuard.scanWorkspace",
-        "title": "Install Guard: Scan Workspace"
+        "title": "Install Guard: Scan Workspace",
+        "icon": "$(shield)"
       },
       {
-        "command": "installGuard.enterLicenseKey",
-        "title": "Install Guard: Enter Pro License Key"
+        "command": "installGuard.activateProLicense",
+        "title": "Install Guard: Activate Pro License",
+        "icon": "$(key)"
+      },
+      {
+        "command": "installGuard.upgradeToPro",
+        "title": "Install Guard: Upgrade to Pro",
+        "icon": "$(star)"
       },
       {
         "command": "installGuard.checkPackage",
         "title": "Install Guard: Check Package"
+      },
+      {
+        "command": "installGuard.showStatus",
+        "title": "Install Guard: Show Status"
+      },
+      {
+        "command": "installGuard.deactivateProLicense",
+        "title": "Install Guard: Remove Pro License"
       }
     ],
     "configuration": {
       "title": "Install Guard",
       "properties": {
-        "installGuard.gumroadProductPermalink": {
-          "type": "string",
-          "default": "qpdija",
-          "description": "Gumroad product permalink for Install Guard Pro license verification."
+        "installGuard.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Install Guard supply-chain diagnostics."
         },
-        "installGuard.gumroadProductId": {
-          "type": "string",
-          "default": "qWVsAhziDBqQoAi2-Fudmw==",
-          "description": "Optional Gumroad product ID for Install Guard Pro license verification."
+        "installGuard.scanOnType": {
+          "type": "boolean",
+          "default": true,
+          "description": "Re-analyze dependency manifests while typing (debounced)."
+        },
+        "installGuard.reportUnpinnedDependencies": {
+          "type": "boolean",
+          "default": true,
+          "description": "Report unpinned dependency specifiers ('*', 'latest', missing '==') as informational diagnostics."
         }
       }
     }
   },
   "scripts": {
-    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node18 --external:vscode --outfile=dist/extension.js && node -e \"const fs=require('fs'); fs.mkdirSync('data',{recursive:true}); for (const f of ['npm-index.json.gz','pypi-index.json.gz','index-meta.json']) fs.copyFileSync('../../data/'+f,'data/'+f);\""
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "package": "npm run build && npx @vscode/vsce package --no-dependencies --out ../../install-guard-1.1.1.vsix"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
