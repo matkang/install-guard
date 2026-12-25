@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "builtAt": "2026-12-25T06:46:21.495Z",
+  "buildDurationMs": 15889,
+  "sources": [
+    "https://osv-vulnerabilities.storage.googleapis.com/npm/all.zip",
+    "https://osv-vulnerabilities.storage.googleapis.com/PyPI/all.zip"
+  ],
+  "totals": {
+    "scannedAdvisories": 262325,
+    "indexedPackages": 241964,
+    "malwareAdvisories": 238357,
+    "cveAdvisories": 10149,
+    "criticalAdvisories": 241648,
+    "highAdvisories": 6858
+  },
+  "ecosystems": {
+    "npm": {
+      "ecosystem": "npm",
+      "totalScanned": 234862,
+      "withdrawnSkipped": 780,
+      "indexedPackages": 228512,
+      "malCount": 226077,
+      "cveCount": 4661,
+      "criticalCount": 227521,
+      "highCount": 3217
+    },
+    "pypi": {
+      "ecosystem": "PyPI",
+      "totalScanned": 27463,
+      "withdrawnSkipped": 657,
+      "indexedPackages": 13452,
+      "malCount": 12280,
+      "cveCount": 5488,
+      "criticalCount": 14127,
+      "highCount": 3641
+    }
+  },
+  "artifacts": {
+    "npm-index.json": {
+      "bytes": 36557066,
+      "sha256": "21a794dfac702a22d73a8926ca55ac2261b40d47a05bceed02debd009697524c"
+    },
+    "pypi-index.json": {
+      "bytes": 3445293,
+      "sha256": "c4fe03cec2625d14a1d6b21de342a51d3435b3db211f3c85148df38ac6c4b5e3"
+    },
+    "feed-latest.json": {
+      "bytes": 70381,
+      "sha256": "faa3a010bb52de145efa8cbac18c6c49b96cc72b4166f8cca9d3e26e28df204f"
+    }
+  }
+}

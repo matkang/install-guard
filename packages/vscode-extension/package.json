@@ -1,0 +1,72 @@
+{
+  "name": "install-guard-vscode",
+  "displayName": "Install Guard — Supply-Chain Security",
+  "description": "Real-time OSV malware (MAL-*), Critical/High CVE, and malicious npm install-script detection for npm & PyPI lockfiles.",
+  "version": "1.0.0",
+  "publisher": "install-guard",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/matkang/install-guard"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "security",
+    "malware",
+    "osv",
+    "supply-chain",
+    "npm",
+    "pypi",
+    "lockfile"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "installGuard.scanWorkspace",
+        "title": "Install Guard: Scan Workspace"
+      },
+      {
+        "command": "installGuard.enterLicenseKey",
+        "title": "Install Guard: Enter Pro License Key"
+      },
+      {
+        "command": "installGuard.checkPackage",
+        "title": "Install Guard: Check Package"
+      }
+    ],
+    "configuration": {
+      "title": "Install Guard",
+      "properties": {
+        "installGuard.gumroadProductPermalink": {
+          "type": "string",
+          "default": "qpdija",
+          "description": "Gumroad product permalink for Install Guard Pro license verification."
+        },
+        "installGuard.gumroadProductId": {
+          "type": "string",
+          "default": "qWVsAhziDBqQoAi2-Fudmw==",
+          "description": "Optional Gumroad product ID for Install Guard Pro license verification."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node18 --external:vscode --outfile=dist/extension.js && node -e \"const fs=require('fs'); fs.mkdirSync('data',{recursive:true}); for (const f of ['npm-index.json.gz','pypi-index.json.gz','index-meta.json']) fs.copyFileSync('../../data/'+f,'data/'+f);\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}

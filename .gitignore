@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Regenerable uncompressed OSV dumps and KV shards (rebuild with npm run build:index)
+data/npm-index.json
+data/pypi-index.json
+data/kv-shards/
+
+# Packaged release binaries (attach to GitHub Releases / Gumroad, do not commit)
+releases/
+*.vsix
+*.tgz
+*.zip
+
+# Local caches
+.tmp-osv/
+.DS_Store

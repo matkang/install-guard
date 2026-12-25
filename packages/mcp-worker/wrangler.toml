@@ -1,0 +1,11 @@
+name = "install-guard-mcp"
+main = "dist/worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "INSTALL_GUARD_KV"
+id = "f34b7226f42e483794fa0b4307de50ce"
+
+[vars]
+GUMROAD_PRODUCT_ID = "qWVsAhziDBqQoAi2-Fudmw=="
+GUMROAD_PRODUCT_PERMALINK = "qpdija"

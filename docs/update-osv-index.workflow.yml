@@ -1,0 +1,72 @@
+name: Update OSV Malware & CVE Index
+
+on:
+  schedule:
+    # Runs daily at 06:00 UTC (15:00 KST) after OSV GCS exports refresh
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build live OSV MAL-* & Critical/High CVE index
+        run: |
+          node scripts/build-index.mjs
+          node scripts/build-shards.mjs
+
+      - name: Verify index integrity
+        run: |
+          node -e '
+            const meta = JSON.parse(require("fs").readFileSync("data/index-meta.json", "utf8"));
+            if (meta.totals.malwareAdvisories < 10000) throw new Error("Unexpectedly low MAL count");
+            console.log("Verified:", meta.totals);
+          '
+
+      - name: Upload shards to Cloudflare KV (when configured)
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' && secrets.INSTALL_GUARD_KV_ID != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          INSTALL_GUARD_KV_ID: ${{ secrets.INSTALL_GUARD_KV_ID }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const manifest = JSON.parse(fs.readFileSync("data/kv-shards/manifest.json", "utf8"));
+            (async () => {
+              for (const item of manifest) {
+                const body = fs.readFileSync(path.join("data/kv-shards", item.file));
+                const url = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/storage/kv/namespaces/${process.env.INSTALL_GUARD_KV_ID}/values/${encodeURIComponent(item.key)}`;
+                const res = await fetch(url, {
+                  method: "PUT",
+                  headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
+                  body
+                });
+                if (!res.ok) throw new Error(`KV upload failed for ${item.key}: ${res.status}`);
+              }
+              console.log(`Uploaded ${manifest.length} KV shards`);
+            })();
+          '
+
+      - name: Publish daily index release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: index-latest
+          name: Install Guard OSV Index (Latest)
+          files: |
+            data/index-meta.json
+            data/npm-index.json.gz
+            data/pypi-index.json.gz
+            data/feed-latest.json

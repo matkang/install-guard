@@ -1,0 +1,38 @@
+{
+  "name": "install-guard",
+  "version": "1.0.0",
+  "description": "Instant offline + live supply-chain malware (OSV MAL-*) & CVE scanner for npm & PyPI lockfiles",
+  "type": "module",
+  "bin": {
+    "install-guard": "./bin/install-guard.js"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "data/",
+    "README.md"
+  ],
+  "keywords": [
+    "security",
+    "supply-chain",
+    "malware",
+    "osv",
+    "lockfile",
+    "sarif",
+    "npm",
+    "pypi",
+    "sbom",
+    "vulnerability-scanner"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --target=node18 --outfile=dist/cli.js && node -e \"const fs=require('fs'); fs.mkdirSync('data',{recursive:true}); for (const f of ['npm-index.json.gz','pypi-index.json.gz','feed-latest.json','index-meta.json']) fs.copyFileSync('../../data/'+f,'data/'+f);\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}
