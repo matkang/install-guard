@@ -1,5 +1,5 @@
 name: 'Install Guard — Supply Chain Security'
-description: 'Block malicious npm & PyPI packages, vulnerable dependencies, typosquats and risky install scripts in CI. SARIF 2.1.0 + sticky PR comments.'
+description: 'Scan npm & PyPI dependencies for OSV vulnerabilities, typosquatting, and malicious install scripts with SARIF.'
 author: 'matkang'
 branding:
   icon: 'shield'
