@@ -414,6 +414,8 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   });
 }
 
+const MCP_REGISTRY_AUTH_RECORD = "v=MCPv1; k=ed25519; p=8d/RRhzCNnBCcQCTHkc9OGlrx4t2WPIIEPxlRbUJRYM=\n";
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === "OPTIONS") {
@@ -422,6 +424,18 @@ export default {
 
     const url = new URL(request.url);
     const pathname = url.pathname;
+
+    if (pathname === "/.well-known/mcp-registry-auth") {
+      // Public key proof record for Official MCP Registry HTTP authentication (public key only).
+      return new Response(MCP_REGISTRY_AUTH_RECORD, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          ...CORS_HEADERS,
+        },
+      });
+    }
 
     if (pathname === "/health") {
       const meta = await loadMeta(env);

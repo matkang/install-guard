@@ -2287,6 +2287,7 @@ async function handleMcpRequest(request, env) {
     error: { code: -32601, message: `Method not found: ${method}` }
   });
 }
+var MCP_REGISTRY_AUTH_RECORD = "v=MCPv1; k=ed25519; p=8d/RRhzCNnBCcQCTHkc9OGlrx4t2WPIIEPxlRbUJRYM=\n";
 var worker_default = {
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
@@ -2294,6 +2295,16 @@ var worker_default = {
     }
     const url = new URL(request.url);
     const pathname = url.pathname;
+    if (pathname === "/.well-known/mcp-registry-auth") {
+      return new Response(MCP_REGISTRY_AUTH_RECORD, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          ...CORS_HEADERS
+        }
+      });
+    }
     if (pathname === "/health") {
       const meta = await loadMeta(env);
       return jsonResponse({

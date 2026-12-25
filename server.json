@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.matkang/install-guard",
+  "name": "dev.workers.minjae-nova.install-guard-mcp/install-guard",
   "title": "Install Guard",
   "description": "Check npm and PyPI packages for malware and critical CVEs before install.",
   "repository": {

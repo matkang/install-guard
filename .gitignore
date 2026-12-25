@@ -15,3 +15,6 @@ releases/
 # Local caches
 .tmp-osv/
 .DS_Store
+
+# MCP Registry HTTP-auth private key (never commit)
+.mcp-registry-key.hex
