@@ -1,0 +1,654 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NPM and PyPI Supply Chain Security API",
+    "version": "1.1.0",
+    "description": "Check npm and PyPI packages and lockfiles against 241,964 indexed OSV malware advisories and critical or high severity CVEs, with fixed versions and install script risk audit."
+  },
+  "servers": [
+    {
+      "url": "https://install-guard-mcp.minjae-nova.workers.dev",
+      "description": "Production edge API on Cloudflare Workers"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Security",
+      "description": "Package and lockfile supply chain security checks"
+    },
+    {
+      "name": "Threat Feed",
+      "description": "Latest malicious package advisories"
+    },
+    {
+      "name": "Service",
+      "description": "Service status and specification"
+    }
+  ],
+  "paths": {
+    "/v1/check": {
+      "get": {
+        "operationId": "checkPackageSecurity",
+        "summary": "Check Package Security",
+        "description": "Checks one npm or PyPI package and optional exact version against all indexed OSV MAL malware advisories and critical or high severity CVEs, returning matching advisories with fixed versions.",
+        "tags": [
+          "Security"
+        ],
+        "parameters": [
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": true,
+            "description": "Package ecosystem, either npm or pypi.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "npm",
+                "pypi"
+              ],
+              "example": "npm"
+            },
+            "example": "npm"
+          },
+          {
+            "name": "package",
+            "in": "query",
+            "required": true,
+            "description": "Package name, for example lodash or requests.",
+            "schema": {
+              "type": "string",
+              "example": "lodash"
+            },
+            "example": "lodash"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "description": "Optional exact installed version. When omitted, every known advisory for the package is returned.",
+            "schema": {
+              "type": "string",
+              "example": "4.17.20"
+            },
+            "example": "4.17.20"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Security verdict with matching advisories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                },
+                "example": {
+                  "ecosystem": "npm",
+                  "package": "lodash",
+                  "version": "4.17.20",
+                  "safe": false,
+                  "verdict": "vulnerable",
+                  "advisoryCount": 3,
+                  "malwareCount": 0,
+                  "findings": [
+                    {
+                      "id": "GHSA-35jh-r3h4-6jhm",
+                      "alias": "CVE-2021-23337",
+                      "type": "CVE",
+                      "severity": "HIGH",
+                      "ecosystem": "npm",
+                      "package": "lodash",
+                      "installedVersion": "4.17.20",
+                      "fixedVersion": "4.17.21",
+                      "direct": true,
+                      "summary": "Command Injection in lodash",
+                      "published": "2021-05-06",
+                      "url": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm",
+                      "sourceFile": "direct-check"
+                    }
+                  ],
+                  "indexBuiltAt": "2026-12-25T06:46:21.495Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid ecosystem, package, or version parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "checkPackageSecurityJson",
+        "summary": "Check Package Security with JSON Body",
+        "description": "Checks one npm or PyPI package and optional exact version supplied as a JSON body against all indexed OSV malware advisories and critical or high severity CVEs.",
+        "tags": [
+          "Security"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ecosystem",
+                  "package"
+                ],
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "enum": [
+                      "npm",
+                      "pypi"
+                    ],
+                    "example": "npm"
+                  },
+                  "package": {
+                    "type": "string",
+                    "example": "lodash"
+                  },
+                  "version": {
+                    "type": "string",
+                    "example": "4.17.20"
+                  }
+                }
+              },
+              "example": {
+                "ecosystem": "npm",
+                "package": "lodash",
+                "version": "4.17.20"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Security verdict with matching advisories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON body or missing ecosystem or package",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scan": {
+      "post": {
+        "operationId": "scanLockfileDependencies",
+        "summary": "Scan Lockfile Dependencies",
+        "description": "Scans a full lockfile including every direct and transitive dependency across package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, and uv.lock, and returns malware and CVE findings, fixed versions, install script risks, and summary counts.",
+        "tags": [
+          "Security"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "filename",
+                  "content"
+                ],
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "description": "Lockfile name: package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, or package.json.",
+                    "example": "package-lock.json"
+                  },
+                  "content": {
+                    "description": "Raw text content of the lockfile. A JSON object is also accepted for JSON lockfiles.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      }
+                    ],
+                    "example": "{\n  \"name\": \"demo-app\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": { \"name\": \"demo-app\", \"dependencies\": { \"lodash\": \"4.17.20\" } },\n    \"node_modules/lodash\": { \"version\": \"4.17.20\" }\n  }\n}"
+                  },
+                  "packageJson": {
+                    "description": "Optional package.json content used for the install script risk audit and direct dependency classification.",
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "pyprojectToml": {
+                    "type": "string",
+                    "description": "Optional pyproject.toml content for direct dependency classification with poetry.lock."
+                  }
+                }
+              },
+              "example": {
+                "filename": "package-lock.json",
+                "content": "{\n  \"name\": \"demo-app\",\n  \"lockfileVersion\": 3,\n  \"packages\": {\n    \"\": { \"name\": \"demo-app\", \"dependencies\": { \"lodash\": \"4.17.20\" } },\n    \"node_modules/lodash\": { \"version\": \"4.17.20\" }\n  }\n}",
+                "packageJson": "{\n  \"name\": \"demo-app\",\n  \"scripts\": { \"postinstall\": \"node install.js\" },\n  \"dependencies\": { \"lodash\": \"4.17.20\" }\n}"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Full scan result with direct and transitive findings, script risks, and summary counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON body, missing filename or content, or unsupported lockfile type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Lockfile content exceeds the maximum accepted size",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Lockfile content could not be parsed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feed": {
+      "get": {
+        "operationId": "latestMalwarePackageFeed",
+        "summary": "Latest Malware Package Feed",
+        "description": "Returns up to 50 of the latest confirmed malicious package advisories identified by OSV MAL identifiers for npm and PyPI, including summary, publish date, and advisory URL.",
+        "tags": [
+          "Threat Feed"
+        ],
+        "parameters": [
+          {
+            "name": "ecosystem",
+            "in": "query",
+            "required": false,
+            "description": "Filter by ecosystem: npm, pypi, or all. Defaults to all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "npm",
+                "pypi",
+                "all"
+              ],
+              "default": "all",
+              "example": "all"
+            },
+            "example": "all"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of advisories to return, from 1 to 50. Defaults to 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "example": 25
+            },
+            "example": 25
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest malicious package advisories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ecosystem or limit parameter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "serviceHealthCheck",
+        "summary": "Service Health Check",
+        "description": "Returns service status, version, index build timestamp, and counts of indexed malware and vulnerability advisories for monitoring.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openApiSpecification",
+        "summary": "OpenAPI Specification",
+        "description": "Returns this OpenAPI 3.1 specification document describing every Install Guard security API endpoint.",
+        "tags": [
+          "Service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 specification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Finding": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "MAL-2025-46969"
+          },
+          "alias": {
+            "type": "string",
+            "description": "Primary CVE alias when available"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MALWARE",
+              "CVE"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "CRITICAL",
+              "HIGH"
+            ]
+          },
+          "ecosystem": {
+            "type": "string",
+            "enum": [
+              "npm",
+              "pypi"
+            ]
+          },
+          "package": {
+            "type": "string"
+          },
+          "installedVersion": {
+            "type": "string"
+          },
+          "fixedVersion": {
+            "type": "string"
+          },
+          "direct": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "published": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sourceFile": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer"
+          }
+        }
+      },
+      "CheckResult": {
+        "type": "object",
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "package": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "safe": {
+            "type": "boolean"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "vulnerable",
+              "malicious"
+            ]
+          },
+          "advisoryCount": {
+            "type": "integer"
+          },
+          "malwareCount": {
+            "type": "integer"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "indexBuiltAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ScanResult": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "lockfileType": {
+            "type": "string"
+          },
+          "safe": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "scannedFiles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "totalDependencies": {
+                "type": "integer"
+              },
+              "directDependencies": {
+                "type": "integer"
+              },
+              "transitiveDependencies": {
+                "type": "integer"
+              },
+              "totalFindings": {
+                "type": "integer"
+              },
+              "malwareCount": {
+                "type": "integer"
+              },
+              "criticalCount": {
+                "type": "integer"
+              },
+              "highCount": {
+                "type": "integer"
+              },
+              "installScriptRisks": {
+                "type": "integer"
+              },
+              "hiddenTransitiveFindings": {
+                "type": "integer"
+              },
+              "tier": {
+                "type": "string"
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "scriptFindings": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "indexBuiltAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FeedResult": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "ecosystem": {
+                  "type": "string"
+                },
+                "package": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "published": {
+                  "type": "string"
+                },
+                "modified": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "invalid_request"
+              },
+              "message": {
+                "type": "string",
+                "example": "Query parameter 'ecosystem' must be 'npm' or 'pypi'."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

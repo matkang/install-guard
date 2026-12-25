@@ -16,6 +16,7 @@ import {
   type IndexProvider,
   type LicenseVerificationResult,
 } from "../../core/dist/index.js";
+import { handleRestRequest } from "./rest.js";
 
 interface KVNamespace {
   get(key: string, type?: "text"): Promise<string | null>;
@@ -30,7 +31,7 @@ interface Env {
 }
 
 const SERVICE_NAME = "install-guard-mcp";
-const SERVICE_VERSION = "1.0.0";
+const SERVICE_VERSION = "1.1.0";
 
 // Isolate-level caches so repeat lookups are sub-millisecond
 const shardCache = new Map<string, AdvisoryIndex>();
@@ -433,13 +434,14 @@ export default {
       });
     }
 
-    if (pathname === "/v1/feed" && request.method === "GET") {
-      const eco = (url.searchParams.get("ecosystem") || "all").toLowerCase();
-      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 20) || 20));
-      const feed = await loadFeed(env);
-      const items = eco === "npm" ? feed.npm.slice(0, limit) : eco === "pypi" ? feed.pypi.slice(0, limit) : feed.all.slice(0, limit);
-      return jsonResponse({ generatedAt: feed.generatedAt, ecosystem: eco, count: items.length, items });
-    }
+    const restResponse = await handleRestRequest(request, url, {
+      loadShard: (key) => loadShard(env, key),
+      loadMeta: () => loadMeta(env),
+      loadFeed: () => loadFeed(env),
+      shardKeyFor,
+      json: jsonResponse,
+    });
+    if (restResponse) return restResponse;
 
     if (pathname === "/mcp") {
       if (request.method === "POST") {
@@ -465,6 +467,9 @@ export default {
           mcp: "/mcp",
           health: "/health",
           feed: "/v1/feed",
+          check: "/v1/check",
+          scan: "/v1/scan",
+          openapi: "/openapi.json",
         },
         tools: MCP_TOOLS.map((t) => t.name),
         proCheckoutUrl: INSTALL_GUARD_CHECKOUT_URL,

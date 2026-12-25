@@ -1057,9 +1057,910 @@ async function verifyGumroadLicense(options) {
   return result;
 }
 
+// ../../openapi_zyla.json
+var openapi_zyla_default = {
+  openapi: "3.1.0",
+  info: {
+    title: "NPM and PyPI Supply Chain Security API",
+    version: "1.1.0",
+    description: "Check npm and PyPI packages and lockfiles against 241,964 indexed OSV malware advisories and critical or high severity CVEs, with fixed versions and install script risk audit."
+  },
+  servers: [
+    {
+      url: "https://install-guard-mcp.minjae-nova.workers.dev",
+      description: "Production edge API on Cloudflare Workers"
+    }
+  ],
+  tags: [
+    {
+      name: "Security",
+      description: "Package and lockfile supply chain security checks"
+    },
+    {
+      name: "Threat Feed",
+      description: "Latest malicious package advisories"
+    },
+    {
+      name: "Service",
+      description: "Service status and specification"
+    }
+  ],
+  paths: {
+    "/v1/check": {
+      get: {
+        operationId: "checkPackageSecurity",
+        summary: "Check Package Security",
+        description: "Checks one npm or PyPI package and optional exact version against all indexed OSV MAL malware advisories and critical or high severity CVEs, returning matching advisories with fixed versions.",
+        tags: [
+          "Security"
+        ],
+        parameters: [
+          {
+            name: "ecosystem",
+            in: "query",
+            required: true,
+            description: "Package ecosystem, either npm or pypi.",
+            schema: {
+              type: "string",
+              enum: [
+                "npm",
+                "pypi"
+              ],
+              example: "npm"
+            },
+            example: "npm"
+          },
+          {
+            name: "package",
+            in: "query",
+            required: true,
+            description: "Package name, for example lodash or requests.",
+            schema: {
+              type: "string",
+              example: "lodash"
+            },
+            example: "lodash"
+          },
+          {
+            name: "version",
+            in: "query",
+            required: false,
+            description: "Optional exact installed version. When omitted, every known advisory for the package is returned.",
+            schema: {
+              type: "string",
+              example: "4.17.20"
+            },
+            example: "4.17.20"
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Security verdict with matching advisories",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/CheckResult"
+                },
+                example: {
+                  ecosystem: "npm",
+                  package: "lodash",
+                  version: "4.17.20",
+                  safe: false,
+                  verdict: "vulnerable",
+                  advisoryCount: 3,
+                  malwareCount: 0,
+                  findings: [
+                    {
+                      id: "GHSA-35jh-r3h4-6jhm",
+                      alias: "CVE-2021-23337",
+                      type: "CVE",
+                      severity: "HIGH",
+                      ecosystem: "npm",
+                      package: "lodash",
+                      installedVersion: "4.17.20",
+                      fixedVersion: "4.17.21",
+                      direct: true,
+                      summary: "Command Injection in lodash",
+                      published: "2021-05-06",
+                      url: "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm",
+                      sourceFile: "direct-check"
+                    }
+                  ],
+                  indexBuiltAt: "2026-12-25T06:46:21.495Z"
+                }
+              }
+            }
+          },
+          "400": {
+            description: "Missing or invalid ecosystem, package, or version parameter",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      post: {
+        operationId: "checkPackageSecurityJson",
+        summary: "Check Package Security with JSON Body",
+        description: "Checks one npm or PyPI package and optional exact version supplied as a JSON body against all indexed OSV malware advisories and critical or high severity CVEs.",
+        tags: [
+          "Security"
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: [
+                  "ecosystem",
+                  "package"
+                ],
+                properties: {
+                  ecosystem: {
+                    type: "string",
+                    enum: [
+                      "npm",
+                      "pypi"
+                    ],
+                    example: "npm"
+                  },
+                  package: {
+                    type: "string",
+                    example: "lodash"
+                  },
+                  version: {
+                    type: "string",
+                    example: "4.17.20"
+                  }
+                }
+              },
+              example: {
+                ecosystem: "npm",
+                package: "lodash",
+                version: "4.17.20"
+              }
+            }
+          }
+        },
+        responses: {
+          "200": {
+            description: "Security verdict with matching advisories",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/CheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            description: "Invalid JSON body or missing ecosystem or package",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/scan": {
+      post: {
+        operationId: "scanLockfileDependencies",
+        summary: "Scan Lockfile Dependencies",
+        description: "Scans a full lockfile including every direct and transitive dependency across package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, and uv.lock, and returns malware and CVE findings, fixed versions, install script risks, and summary counts.",
+        tags: [
+          "Security"
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: [
+                  "filename",
+                  "content"
+                ],
+                properties: {
+                  filename: {
+                    type: "string",
+                    description: "Lockfile name: package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, or package.json.",
+                    example: "package-lock.json"
+                  },
+                  content: {
+                    description: "Raw text content of the lockfile. A JSON object is also accepted for JSON lockfiles.",
+                    oneOf: [
+                      {
+                        type: "string"
+                      },
+                      {
+                        type: "object"
+                      }
+                    ],
+                    example: '{\n  "name": "demo-app",\n  "lockfileVersion": 3,\n  "packages": {\n    "": { "name": "demo-app", "dependencies": { "lodash": "4.17.20" } },\n    "node_modules/lodash": { "version": "4.17.20" }\n  }\n}'
+                  },
+                  packageJson: {
+                    description: "Optional package.json content used for the install script risk audit and direct dependency classification.",
+                    oneOf: [
+                      {
+                        type: "string"
+                      },
+                      {
+                        type: "object"
+                      }
+                    ]
+                  },
+                  pyprojectToml: {
+                    type: "string",
+                    description: "Optional pyproject.toml content for direct dependency classification with poetry.lock."
+                  }
+                }
+              },
+              example: {
+                filename: "package-lock.json",
+                content: '{\n  "name": "demo-app",\n  "lockfileVersion": 3,\n  "packages": {\n    "": { "name": "demo-app", "dependencies": { "lodash": "4.17.20" } },\n    "node_modules/lodash": { "version": "4.17.20" }\n  }\n}',
+                packageJson: '{\n  "name": "demo-app",\n  "scripts": { "postinstall": "node install.js" },\n  "dependencies": { "lodash": "4.17.20" }\n}'
+              }
+            }
+          }
+        },
+        responses: {
+          "200": {
+            description: "Full scan result with direct and transitive findings, script risks, and summary counts",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ScanResult"
+                }
+              }
+            }
+          },
+          "400": {
+            description: "Invalid JSON body, missing filename or content, or unsupported lockfile type",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            description: "Lockfile content exceeds the maximum accepted size",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            description: "Lockfile content could not be parsed",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/feed": {
+      get: {
+        operationId: "latestMalwarePackageFeed",
+        summary: "Latest Malware Package Feed",
+        description: "Returns up to 50 of the latest confirmed malicious package advisories identified by OSV MAL identifiers for npm and PyPI, including summary, publish date, and advisory URL.",
+        tags: [
+          "Threat Feed"
+        ],
+        parameters: [
+          {
+            name: "ecosystem",
+            in: "query",
+            required: false,
+            description: "Filter by ecosystem: npm, pypi, or all. Defaults to all.",
+            schema: {
+              type: "string",
+              enum: [
+                "npm",
+                "pypi",
+                "all"
+              ],
+              default: "all",
+              example: "all"
+            },
+            example: "all"
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            description: "Maximum number of advisories to return, from 1 to 50. Defaults to 20.",
+            schema: {
+              type: "integer",
+              minimum: 1,
+              maximum: 50,
+              default: 20,
+              example: 25
+            },
+            example: 25
+          }
+        ],
+        responses: {
+          "200": {
+            description: "Latest malicious package advisories",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FeedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            description: "Invalid ecosystem or limit parameter",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      get: {
+        operationId: "serviceHealthCheck",
+        summary: "Service Health Check",
+        description: "Returns service status, version, index build timestamp, and counts of indexed malware and vulnerability advisories for monitoring.",
+        tags: [
+          "Service"
+        ],
+        responses: {
+          "200": {
+            description: "Service is healthy",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      get: {
+        operationId: "openApiSpecification",
+        summary: "OpenAPI Specification",
+        description: "Returns this OpenAPI 3.1 specification document describing every Install Guard security API endpoint.",
+        tags: [
+          "Service"
+        ],
+        responses: {
+          "200": {
+            description: "OpenAPI 3.1 specification",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  components: {
+    schemas: {
+      Finding: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            example: "MAL-2025-46969"
+          },
+          alias: {
+            type: "string",
+            description: "Primary CVE alias when available"
+          },
+          type: {
+            type: "string",
+            enum: [
+              "MALWARE",
+              "CVE"
+            ]
+          },
+          severity: {
+            type: "string",
+            enum: [
+              "CRITICAL",
+              "HIGH"
+            ]
+          },
+          ecosystem: {
+            type: "string",
+            enum: [
+              "npm",
+              "pypi"
+            ]
+          },
+          package: {
+            type: "string"
+          },
+          installedVersion: {
+            type: "string"
+          },
+          fixedVersion: {
+            type: "string"
+          },
+          direct: {
+            type: "boolean"
+          },
+          summary: {
+            type: "string"
+          },
+          published: {
+            type: "string"
+          },
+          url: {
+            type: "string"
+          },
+          sourceFile: {
+            type: "string"
+          },
+          line: {
+            type: "integer"
+          }
+        }
+      },
+      CheckResult: {
+        type: "object",
+        properties: {
+          ecosystem: {
+            type: "string"
+          },
+          package: {
+            type: "string"
+          },
+          version: {
+            type: [
+              "string",
+              "null"
+            ]
+          },
+          safe: {
+            type: "boolean"
+          },
+          verdict: {
+            type: "string",
+            enum: [
+              "safe",
+              "vulnerable",
+              "malicious"
+            ]
+          },
+          advisoryCount: {
+            type: "integer"
+          },
+          malwareCount: {
+            type: "integer"
+          },
+          findings: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/Finding"
+            }
+          },
+          indexBuiltAt: {
+            type: [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      ScanResult: {
+        type: "object",
+        properties: {
+          filename: {
+            type: "string"
+          },
+          lockfileType: {
+            type: "string"
+          },
+          safe: {
+            type: "boolean"
+          },
+          summary: {
+            type: "object",
+            properties: {
+              scannedFiles: {
+                type: "array",
+                items: {
+                  type: "string"
+                }
+              },
+              totalDependencies: {
+                type: "integer"
+              },
+              directDependencies: {
+                type: "integer"
+              },
+              transitiveDependencies: {
+                type: "integer"
+              },
+              totalFindings: {
+                type: "integer"
+              },
+              malwareCount: {
+                type: "integer"
+              },
+              criticalCount: {
+                type: "integer"
+              },
+              highCount: {
+                type: "integer"
+              },
+              installScriptRisks: {
+                type: "integer"
+              },
+              hiddenTransitiveFindings: {
+                type: "integer"
+              },
+              tier: {
+                type: "string"
+              }
+            }
+          },
+          findings: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/Finding"
+            }
+          },
+          scriptFindings: {
+            type: "array",
+            items: {
+              type: "object"
+            }
+          },
+          indexBuiltAt: {
+            type: [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      FeedResult: {
+        type: "object",
+        properties: {
+          generatedAt: {
+            type: "string"
+          },
+          ecosystem: {
+            type: "string"
+          },
+          count: {
+            type: "integer"
+          },
+          items: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: {
+                  type: "string"
+                },
+                ecosystem: {
+                  type: "string"
+                },
+                package: {
+                  type: "string"
+                },
+                summary: {
+                  type: "string"
+                },
+                published: {
+                  type: "string"
+                },
+                modified: {
+                  type: "string"
+                },
+                url: {
+                  type: "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      Error: {
+        type: "object",
+        properties: {
+          error: {
+            type: "object",
+            properties: {
+              code: {
+                type: "string",
+                example: "invalid_request"
+              },
+              message: {
+                type: "string",
+                example: "Query parameter 'ecosystem' must be 'npm' or 'pypi'."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+};
+
+// src/rest.ts
+var MAX_SCAN_CHARS = 5e6;
+var MAX_BODY_BYTES = 12e6;
+function errorResponse(deps, status, code, message, extra = {}) {
+  return deps.json({ error: { code, message } }, status, extra);
+}
+function methodNotAllowed(deps, allow) {
+  return errorResponse(deps, 405, "method_not_allowed", `Method not allowed. Use ${allow}.`, { Allow: `${allow}, OPTIONS` });
+}
+async function readJsonBody(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, code: "payload_too_large", message: `Request body exceeds ${MAX_BODY_BYTES} bytes.` };
+  }
+  let text;
+  try {
+    text = await request.text();
+  } catch {
+    return { ok: false, status: 400, code: "invalid_json", message: "Request body could not be read." };
+  }
+  if (text.length > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, code: "payload_too_large", message: `Request body exceeds ${MAX_BODY_BYTES} bytes.` };
+  }
+  if (!text.trim()) {
+    return { ok: false, status: 400, code: "invalid_json", message: "Request body must be a JSON object." };
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, status: 400, code: "invalid_json", message: "Request body is not valid JSON." };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { ok: false, status: 400, code: "invalid_json", message: "Request body must be a JSON object." };
+  }
+  return { ok: true, value: parsed };
+}
+function normalizeEcosystem(raw) {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim().toLowerCase();
+  if (v === "npm") return "npm";
+  if (v === "pypi" || v === "python") return "pypi";
+  return null;
+}
+var PACKAGE_NAME_RE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i;
+function validatePackageName(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return { ok: false, message: "Parameter 'package' is required and must be a non-empty string." };
+  const name = raw.trim();
+  if (name.length > 214 || !PACKAGE_NAME_RE.test(name)) {
+    return { ok: false, message: "Parameter 'package' is not a valid npm or PyPI package name." };
+  }
+  return { ok: true, name };
+}
+function validateVersion(raw) {
+  if (raw === void 0 || raw === null || raw === "") return { ok: true };
+  if (typeof raw !== "string" && typeof raw !== "number") return { ok: false, message: "Parameter 'version' must be a string." };
+  const version = String(raw).trim().replace(/^v(?=\d)/i, "");
+  if (!version) return { ok: true };
+  if (version.length > 100 || /\s/.test(version)) return { ok: false, message: "Parameter 'version' must be a single exact version such as 4.17.20." };
+  return { ok: true, version };
+}
+async function runCheck(deps, input) {
+  const ecosystem = normalizeEcosystem(input.ecosystem);
+  if (!ecosystem) {
+    return errorResponse(deps, 400, "invalid_request", "Parameter 'ecosystem' is required and must be 'npm' or 'pypi'.");
+  }
+  const pkg = validatePackageName(input.package);
+  if (!pkg.ok) return errorResponse(deps, 400, "invalid_request", pkg.message);
+  const ver = validateVersion(input.version);
+  if (!ver.ok) return errorResponse(deps, 400, "invalid_request", ver.message);
+  const norm = normalizePackageName(ecosystem, pkg.name);
+  const shard = await deps.loadShard(deps.shardKeyFor(ecosystem, norm));
+  const provider = { getAdvisories: (_e, n) => shard[n] };
+  const findings = checkSinglePackage(provider, ecosystem, pkg.name, ver.version);
+  const meta = await deps.loadMeta();
+  const malwareCount = findings.filter((f) => f.type === "MALWARE").length;
+  return deps.json(
+    {
+      ecosystem,
+      package: pkg.name,
+      version: ver.version || null,
+      safe: findings.length === 0,
+      verdict: malwareCount > 0 ? "malicious" : findings.length > 0 ? "vulnerable" : "safe",
+      advisoryCount: findings.length,
+      malwareCount,
+      findings,
+      indexBuiltAt: meta.builtAt || null
+    },
+    200,
+    { "Cache-Control": "public, max-age=300" }
+  );
+}
+function textOrJson(value) {
+  if (value === void 0 || value === null) return void 0;
+  if (typeof value === "string") return value;
+  if (typeof value === "object") return JSON.stringify(value, null, 2);
+  return null;
+}
+async function runScan(deps, request) {
+  const body = await readJsonBody(request);
+  if (!body.ok) return errorResponse(deps, body.status, body.code, body.message);
+  const b = body.value;
+  const filename = typeof b.filename === "string" ? b.filename.trim() : "";
+  if (!filename) return errorResponse(deps, 400, "invalid_request", "Field 'filename' is required, e.g. 'package-lock.json'.");
+  const lockfileType = detectLockfileType(filename);
+  if (!lockfileType) {
+    return errorResponse(
+      deps,
+      400,
+      "unsupported_lockfile",
+      `Unsupported lockfile '${filename.slice(0, 120)}'. Supported: package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock, uv.lock, package.json.`
+    );
+  }
+  const content = textOrJson(b.content);
+  if (content === null) return errorResponse(deps, 400, "invalid_request", "Field 'content' must be the lockfile text (string).");
+  if (content === void 0 || !content.trim()) return errorResponse(deps, 400, "invalid_request", "Field 'content' is required and must contain the lockfile text.");
+  if (content.length > MAX_SCAN_CHARS) {
+    return errorResponse(deps, 413, "payload_too_large", `Field 'content' exceeds ${MAX_SCAN_CHARS} characters.`);
+  }
+  const pkgJsonRaw = textOrJson(b.packageJson ?? b.package_json ?? b.packageJsonContent ?? b.package_json_content);
+  if (pkgJsonRaw === null) return errorResponse(deps, 400, "invalid_request", "Field 'packageJson' must be text or a JSON object.");
+  const pyprojectRaw = textOrJson(b.pyprojectToml ?? b.pyproject_toml ?? b.pyprojectTomlContent ?? b.pyproject_toml_content);
+  if (pyprojectRaw === null || pyprojectRaw !== void 0 && typeof (b.pyprojectToml ?? b.pyproject_toml ?? b.pyprojectTomlContent ?? b.pyproject_toml_content) === "object") {
+    return errorResponse(deps, 400, "invalid_request", "Field 'pyprojectToml' must be text.");
+  }
+  const pkgJson = pkgJsonRaw && pkgJsonRaw.trim() ? pkgJsonRaw : void 0;
+  const pyproject = pyprojectRaw && pyprojectRaw.trim() ? pyprojectRaw : void 0;
+  if (lockfileType === "package-lock.json" || lockfileType === "package.json") {
+    try {
+      const parsed = JSON.parse(content);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    } catch {
+      return errorResponse(deps, 422, "unparsable_lockfile", `Field 'content' is not valid JSON for ${lockfileType}.`);
+    }
+  }
+  if (pkgJson && (lockfileType === "yarn.lock" || lockfileType === "package-lock.json")) {
+    try {
+      JSON.parse(pkgJson);
+    } catch {
+      return errorResponse(deps, 422, "unparsable_package_json", "Field 'packageJson' is not valid JSON.");
+    }
+  }
+  let dependencies;
+  try {
+    dependencies = parseLockfile(filename, content, { packageJson: pkgJson, pyprojectToml: pyproject });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return errorResponse(deps, 422, "unparsable_lockfile", `Could not parse ${lockfileType}: ${msg}`);
+  }
+  const scriptFindings = lockfileType === "package.json" ? auditPackageJsonScripts(content, filename) : pkgJson ? auditPackageJsonScripts(pkgJson, "package.json") : [];
+  const neededShards = /* @__PURE__ */ new Set();
+  for (const d of dependencies) neededShards.add(deps.shardKeyFor(d.ecosystem, d.normalizedName));
+  const loaded = /* @__PURE__ */ new Map();
+  await Promise.all(
+    Array.from(neededShards).map(async (key) => {
+      loaded.set(key, await deps.loadShard(key));
+    })
+  );
+  const provider = {
+    getAdvisories(eco, norm) {
+      const s = loaded.get(deps.shardKeyFor(eco, norm));
+      return s ? s[norm] : void 0;
+    }
+  };
+  const meta = await deps.loadMeta();
+  const result = scanDependencies(provider, dependencies, scriptFindings, {
+    tier: "pro",
+    indexBuiltAt: typeof meta.builtAt === "string" ? meta.builtAt : void 0
+  });
+  const malware = result.summary.malwareCount;
+  return deps.json({
+    filename,
+    lockfileType,
+    safe: result.findings.length === 0 && scriptFindings.length === 0,
+    verdict: malware > 0 ? "malicious" : result.findings.length > 0 ? "vulnerable" : scriptFindings.length > 0 ? "review" : "safe",
+    summary: result.summary,
+    findings: result.findings,
+    scriptFindings: result.scriptFindings,
+    indexBuiltAt: result.indexBuiltAt || null
+  });
+}
+async function runFeed(deps, url) {
+  const ecoRaw = url.searchParams.get("ecosystem");
+  const eco = ecoRaw === null || ecoRaw.trim() === "" ? "all" : ecoRaw.trim().toLowerCase();
+  if (eco !== "all" && eco !== "npm" && eco !== "pypi") {
+    return errorResponse(deps, 400, "invalid_request", "Query parameter 'ecosystem' must be 'npm', 'pypi', or 'all'.");
+  }
+  const limitRaw = url.searchParams.get("limit");
+  let limit = 20;
+  if (limitRaw !== null && limitRaw.trim() !== "") {
+    if (!/^\d+$/.test(limitRaw.trim())) {
+      return errorResponse(deps, 400, "invalid_request", "Query parameter 'limit' must be an integer between 1 and 50.");
+    }
+    const n = Number(limitRaw.trim());
+    if (n < 1) return errorResponse(deps, 400, "invalid_request", "Query parameter 'limit' must be an integer between 1 and 50.");
+    limit = Math.min(50, n);
+  }
+  const feed = await deps.loadFeed();
+  const list = eco === "npm" ? feed.npm : eco === "pypi" ? feed.pypi : feed.all;
+  const items = list.slice(0, limit);
+  return deps.json(
+    { generatedAt: feed.generatedAt, ecosystem: eco, count: items.length, items },
+    200,
+    { "Cache-Control": "public, max-age=600" }
+  );
+}
+async function handleRestRequest(request, url, deps) {
+  const pathname = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname;
+  if (pathname === "/v1/check") {
+    if (request.method === "GET" || request.method === "HEAD") {
+      const res = await runCheck(deps, {
+        ecosystem: url.searchParams.get("ecosystem"),
+        package: url.searchParams.get("package") ?? url.searchParams.get("name"),
+        version: url.searchParams.get("version")
+      });
+      return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
+    }
+    if (request.method === "POST") {
+      const body = await readJsonBody(request);
+      if (!body.ok) return errorResponse(deps, body.status, body.code, body.message);
+      return runCheck(deps, {
+        ecosystem: body.value.ecosystem,
+        package: body.value.package ?? body.value.name,
+        version: body.value.version
+      });
+    }
+    return methodNotAllowed(deps, "GET, POST");
+  }
+  if (pathname === "/v1/scan") {
+    if (request.method !== "POST") return methodNotAllowed(deps, "POST");
+    return runScan(deps, request);
+  }
+  if (pathname === "/v1/feed") {
+    if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(deps, "GET");
+    const res = await runFeed(deps, url);
+    return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
+  }
+  if (pathname === "/openapi.json") {
+    if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(deps, "GET");
+    const res = deps.json(openapi_zyla_default, 200, { "Cache-Control": "public, max-age=3600" });
+    return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
+  }
+  return null;
+}
+
 // src/worker.ts
 var SERVICE_NAME = "install-guard-mcp";
-var SERVICE_VERSION = "1.0.0";
+var SERVICE_VERSION = "1.1.0";
 var shardCache = /* @__PURE__ */ new Map();
 var licenseCache = /* @__PURE__ */ new Map();
 var metaCache = null;
@@ -1403,13 +2304,14 @@ var worker_default = {
         builtAt: meta.builtAt || null
       });
     }
-    if (pathname === "/v1/feed" && request.method === "GET") {
-      const eco = (url.searchParams.get("ecosystem") || "all").toLowerCase();
-      const limit = Math.min(50, Math.max(1, Number(url.searchParams.get("limit") || 20) || 20));
-      const feed = await loadFeed(env);
-      const items = eco === "npm" ? feed.npm.slice(0, limit) : eco === "pypi" ? feed.pypi.slice(0, limit) : feed.all.slice(0, limit);
-      return jsonResponse({ generatedAt: feed.generatedAt, ecosystem: eco, count: items.length, items });
-    }
+    const restResponse = await handleRestRequest(request, url, {
+      loadShard: (key) => loadShard(env, key),
+      loadMeta: () => loadMeta(env),
+      loadFeed: () => loadFeed(env),
+      shardKeyFor,
+      json: jsonResponse
+    });
+    if (restResponse) return restResponse;
     if (pathname === "/mcp") {
       if (request.method === "POST") {
         return handleMcpRequest(request, env);
@@ -1432,7 +2334,10 @@ var worker_default = {
         endpoints: {
           mcp: "/mcp",
           health: "/health",
-          feed: "/v1/feed"
+          feed: "/v1/feed",
+          check: "/v1/check",
+          scan: "/v1/scan",
+          openapi: "/openapi.json"
         },
         tools: MCP_TOOLS.map((t) => t.name),
         proCheckoutUrl: INSTALL_GUARD_CHECKOUT_URL,
